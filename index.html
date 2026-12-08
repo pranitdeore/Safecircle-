@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SafeCircle — Stay Together. Stay Safe.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+:root{
+  --purple:#6C3FE0;
+  --purple-dark:#5A2FD0;
+  --navy:#151C4F;
+  --bg:#F8F7FC;
+  --white:#FFFFFF;
+  --green:#22A866;
+  --amber:#F2A51A;
+  --red:#E93645;
+  --blue:#3185E8;
+  --ink:#151C4F;
+  --ink-soft:#5B5F79;
+  --line:#E9E6F5;
+  --card:#FFFFFF;
+  --shadow:0 8px 24px rgba(21,28,79,0.08);
+  --radius-lg:20px;
+  --radius-md:14px;
+  --radius-sm:10px;
+  --space-1:8px;
+  --space-2:16px;
+  --space-3:24px;
+  --space-4:32px;
+  --space-5:40px;
+}
+[data-theme="dark"]{
+  --bg:#0F1230;
+  --white:#171B45;
+  --card:#1B2050;
+  --ink:#F2F1FA;
+  --ink-soft:#A8ACD0;
+  --line:#2B3068;
+  --shadow:0 8px 24px rgba(0,0,0,0.35);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;}
+a{color:inherit;}
+#app{min-height:100vh;display:flex;flex-direction:column;}
+.hidden{display:none !important;}
+
+/* ---------- Buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:none;border-radius:var(--radius-md);
+  padding:14px 22px;font-size:15px;font-weight:600;cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--purple);color:#fff;box-shadow:0 6px 18px rgba(108,63,224,0.35);}
+.btn-primary:hover{background:var(--purple-dark);}
+.btn-secondary{background:var(--white);color:var(--purple);border:1.5px solid var(--purple);}
+.btn-ghost{background:transparent;color:var(--ink-soft);}
+.btn-danger{background:var(--red);color:#fff;box-shadow:0 6px 18px rgba(233,54,69,0.35);}
+.btn-block{width:100%;}
+.btn-sm{padding:9px 14px;font-size:13px;border-radius:var(--radius-sm);}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+
+/* ---------- Cards / layout helpers ---------- */
+.card{background:var(--card);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:var(--space-3);}
+.container{max-width:1200px;margin:0 auto;padding:0 var(--space-3);width:100%;}
+.stack{display:flex;flex-direction:column;gap:var(--space-2);}
+.row{display:flex;align-items:center;gap:var(--space-2);}
+.between{justify-content:space-between;}
+.muted{color:var(--ink-soft);}
+.small{font-size:13px;}
+.center{text-align:center;}
+h1,h2,h3,h4{margin:0;}
+.input{
+  width:100%;padding:13px 14px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--line);background:var(--bg);color:var(--ink);
+  font-size:15px;outline:none;transition:border-color .12s;
+}
+.input:focus{border-color:var(--purple);}
+label{font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;display:block;}
+.field{margin-bottom:16px;}
+
+/* ---------- Status chips ---------- */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:700;}
+.chip-safe{background:rgba(34,168,102,0.14);color:var(--green);}
+.chip-warning{background:rgba(242,165,26,0.16);color:#8a6108;}
+[data-theme="dark"] .chip-warning{color:var(--amber);}
+.chip-separated{background:rgba(233,54,69,0.14);color:var(--red);}
+.chip-offline{background:rgba(91,95,121,0.14);color:var(--ink-soft);}
+.chip-sos{background:var(--red);color:#fff;}
+.dot{width:9px;height:9px;border-radius:50%;}
+.dot-safe{background:var(--green);}
+.dot-warning{background:var(--amber);}
+.dot-separated{background:var(--red);}
+.dot-offline{background:#9195b3;}
+
+/* ---------- Topbar / auth screens ---------- */
+.auth-shell{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:var(--space-3);background:
+  radial-gradient(circle at 15% 10%, rgba(108,63,224,0.10), transparent 45%),
+  radial-gradient(circle at 90% 90%, rgba(49,133,232,0.10), transparent 45%),
+  var(--bg);}
+.auth-card{width:100%;max-width:420px;}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:var(--space-3);}
+.brand-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--blue));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;}
+.brand-name{font-weight:800;font-size:20px;letter-spacing:-0.01em;}
+.tagline{color:var(--ink-soft);font-size:14px;margin-top:2px;}
+
+/* ---------- App shell (desktop sidebar + mobile bottom nav) ---------- */
+.app-shell{display:flex;flex:1;min-height:100vh;}
+.sidebar{width:230px;background:var(--card);border-right:1px solid var(--line);padding:var(--space-3) var(--space-2);display:flex;flex-direction:column;gap:6px;}
+.sidebar .brand{padding:0 8px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--ink-soft);font-weight:600;font-size:14.5px;}
+.nav-item:hover{background:var(--bg);}
+.nav-item.active{background:rgba(108,63,224,0.1);color:var(--purple);}
+.nav-icon{width:20px;text-align:center;}
+.main-col{flex:1;display:flex;flex-direction:column;min-width:0;}
+.topbar{display:none;}
+.content{flex:1;padding:var(--space-3);}
+.bottom-nav{display:none;}
+
+@media (max-width: 900px){
+  .sidebar{display:none;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px var(--space-2);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;}
+  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:30;}
+  .bottom-nav .nav-item{flex:1;flex-direction:column;gap:3px;font-size:11px;text-align:center;padding:6px 2px;}
+  .content{padding:var(--space-2);padding-bottom:88px;}
+}
+
+/* ---------- Home ---------- */
+.grid-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-2);}
+@media (max-width:700px){.grid-actions{grid-template-columns:repeat(2,1fr);}}
+.action-tile{cursor:pointer;text-align:center;padding:var(--space-2);border-radius:var(--radius-md);background:var(--card);box-shadow:var(--shadow);}
+.action-tile .ic{font-size:26px;margin-bottom:6px;}
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-2);}
+@media (max-width:700px){.summary-grid{grid-template-columns:repeat(2,1fr);}}
+.summary-item{padding:var(--space-2);border-radius:var(--radius-md);background:var(--card);box-shadow:var(--shadow);text-align:center;}
+.summary-num{font-size:26px;font-weight:800;}
+
+/* ---------- Join code boxes ---------- */
+.code-boxes{display:flex;gap:8px;justify-content:center;margin:var(--space-2) 0;}
+.code-box{width:46px;height:56px;text-align:center;font-size:22px;font-weight:800;border-radius:var(--radius-sm);border:1.5px solid var(--line);background:var(--bg);color:var(--ink);}
+.code-box:focus{border-color:var(--purple);outline:none;}
+.code-display{font-size:40px;font-weight:800;letter-spacing:8px;color:var(--purple);text-align:center;margin:var(--space-2) 0;}
+
+/* ---------- Group dashboard tabs ---------- */
+.tabbar{display:flex;gap:6px;overflow-x:auto;margin-bottom:var(--space-2);padding-bottom:4px;}
+.tab{white-space:nowrap;padding:9px 16px;border-radius:999px;background:var(--card);color:var(--ink-soft);font-weight:600;font-size:13.5px;cursor:pointer;border:1px solid var(--line);}
+.tab.active{background:var(--purple);color:#fff;border-color:var(--purple);}
+
+/* ---------- Radar / map ---------- */
+.map-wrap{position:relative;background:var(--card);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:var(--space-2);}
+.map-canvas{width:100%;height:380px;border-radius:var(--radius-md);overflow:hidden;background:var(--bg);border:1px solid var(--line);position:relative;z-index:1;}
+@media (max-width:700px){.map-canvas{height:320px;}}
+.map-canvas-route{height:280px;margin:12px 0;}
+[data-theme="dark"] .map-canvas .leaflet-tile-pane{filter:invert(92%) hue-rotate(180deg) brightness(95%) contrast(90%);}
+.sc-pin-wrap{background:transparent;border:none;}
+.sc-pin{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.28);position:relative;}
+.sc-pin.sos-ring::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:2.5px solid var(--red);animation:pulse 1.2s infinite;}
+.sc-center-pin{width:16px;height:16px;border-radius:50%;background:var(--purple);border:3px solid #fff;box-shadow:0 2px 8px rgba(108,63,224,0.5);}
+.sc-meetup-pin{font-size:24px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));}
+.radar-scene{display:flex;justify-content:center;padding:10px 0;}
+.member-list{margin-top:var(--space-2);display:flex;flex-direction:column;gap:10px;}
+.member-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);background:var(--bg);cursor:pointer;}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--blue));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+.map-controls{position:absolute;right:24px;top:54px;display:flex;flex-direction:column;gap:8px;z-index:500;}
+.map-ctrl-btn{width:40px;height:40px;border-radius:50%;background:var(--white);box-shadow:var(--shadow);border:1px solid var(--line);font-size:16px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;}
+.map-ctrl-btn:hover{transform:scale(1.05);}
+.gps-badge-live{background:rgba(34,168,102,0.14);color:var(--green);}
+
+/* ---------- Bottom sheet / modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(21,28,79,0.45);z-index:100;display:flex;align-items:flex-end;justify-content:center;}
+@media (min-width:700px){.overlay{align-items:center;}}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:var(--space-3);max-height:85vh;overflow-y:auto;}
+@media (min-width:700px){.sheet{border-radius:20px;}}
+.sheet-handle{width:40px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 14px;}
+
+/* ---------- Chat ---------- */
+.chat-scroll{height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px;}
+.bubble{max-width:75%;padding:10px 14px;border-radius:16px;font-size:14.5px;}
+.bubble.me{align-self:flex-end;background:var(--purple);color:#fff;border-bottom-right-radius:4px;}
+.bubble.them{align-self:flex-start;background:var(--bg);border-bottom-left-radius:4px;}
+.bubble .meta{font-size:11px;opacity:.7;margin-top:4px;}
+.chat-input-row{display:flex;gap:8px;margin-top:10px;}
+
+/* ---------- Alerts / banners ---------- */
+.banner{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--radius-md);font-weight:600;font-size:14px;}
+.banner-warning{background:rgba(242,165,26,0.14);color:#8a6108;}
+[data-theme="dark"] .banner-warning{color:var(--amber);}
+.banner-danger{background:rgba(233,54,69,0.14);color:var(--red);}
+.banner-info{background:rgba(49,133,232,0.12);color:var(--blue);}
+
+/* ---------- SOS ---------- */
+.sos-shell{min-height:100vh;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:var(--space-3);text-align:center;gap:var(--space-3);}
+.sos-hold-btn{width:180px;height:180px;border-radius:50%;background:var(--red);color:#fff;border:none;font-size:20px;font-weight:800;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 0 0 12px rgba(233,54,69,0.18);}
+.sos-hold-progress{position:absolute;left:0;bottom:0;width:100%;background:rgba(255,255,255,0.35);height:0%;transition:height .05s linear;}
+.sos-active-shell{min-height:100vh;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:var(--space-4) var(--space-3);gap:var(--space-2);text-align:center;}
+.pulse{animation:pulse 1.4s infinite;}
+@keyframes pulse{0%{transform:scale(1);}50%{transform:scale(1.05);}100%{transform:scale(1);}}
+
+/* ---------- Toggle ---------- */
+.toggle{position:relative;width:46px;height:26px;border-radius:14px;background:var(--line);cursor:pointer;flex-shrink:0;}
+.toggle.on{background:var(--purple);}
+.toggle .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;}
+.toggle.on .knob{left:23px;}
+
+/* ---------- Meetup / vote / ads ---------- */
+.meetup-cat{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--radius-md);background:var(--bg);cursor:pointer;border:2px solid transparent;}
+.meetup-cat.selected{border-color:var(--purple);background:rgba(108,63,224,0.08);}
+.vote-bar-track{background:var(--line);border-radius:6px;height:8px;overflow:hidden;margin-top:6px;}
+.vote-bar-fill{background:var(--purple);height:100%;}
+.ad-card{border:1.5px dashed var(--line);border-radius:var(--radius-md);padding:14px;text-align:center;color:var(--ink-soft);font-size:13px;}
+
+/* ---------- Toast ---------- */
+#toast-host{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;align-items:center;}
+.toast{background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow);animation:toastIn .2s ease;}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+
+.demo-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(242,165,26,0.16);color:#8a6108;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;}
+[data-theme="dark"] .demo-badge{color:var(--amber);}
+</style>
+</head>
+<body data-theme="light">
+<div id="app"></div>
+<div id="toast-host"></div>
+
+<script>
+/* =========================================================================
+   SAFECIRCLE — DEMO-MODE REFERENCE WEB APP
+   -------------------------------------------------------------------------
+   This is a fully interactive, self-contained implementation of the
+   SafeCircle UI/UX and interaction logic (routing, groups, live-radar
+   simulation, chat, meetup voting, SOS lifecycle, settings, dark mode).
+
+   IMPORTANT — read before treating this as production:
+   This build runs entirely in DEMO MODE: there is no real Firebase project,
+   no real Mapbox account, and no server. All "real-time sync", GPS motion,
+   join codes and messages are simulated in-memory on this device. Every
+   place a real integration is required is marked with a  // REAL BACKEND
+   comment and described in SETUP.md. Wiring in a real Firebase project +
+   Mapbox token turns these same screens into the real thing without a
+   redesign — the data layer (see the `Store` object) is the seam to
+   replace with Firebase Auth / Realtime Database / Cloud Functions calls
+   and the `RadarView` renderer is the seam to replace with Mapbox GL JS.
+   ========================================================================= */
+
+const CATEGORIES = ["Main Gate","Medical Camp","Food Court","Information Center","Police Help Desk","Custom Location"];
+const RADIUS_DEFAULT = 100;
+const DEFAULT_CENTER = { lat: 19.9975, lng: 73.7898 }; // Nashik fallback until geocoded or GPS enabled
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function nowStr(){ return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+function initials(name){ return (name||"?").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
+
+function offsetLatLng(lat, lng, distanceMeters, angleDeg){
+  const R = 6371000;
+  const rad = (angleDeg || 0) * Math.PI / 180;
+  const dLat = (distanceMeters * Math.cos(rad)) / R;
+  const dLng = (distanceMeters * Math.sin(rad)) / (R * Math.cos(lat * Math.PI / 180));
+  return {
+    lat: lat + dLat * (180 / Math.PI),
+    lng: lng + dLng * (180 / Math.PI)
+  };
+}
+
+function haversineMeters(lat1, lng1, lat2, lng2){
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function geocodePlace(query){
+  if(!query || !query.trim()) return null;
+  try{
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query.trim())}`;
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if(!res.ok) return null;
+    const data = await res.json();
+    if(data && data[0]) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), label: data[0].display_name };
+  }catch(_){}
+  return null;
+}
+
+/* ---------------------------------------------------------------------
+   STORE — in-memory demo data layer. Replace internals with Firebase.
+--------------------------------------------------------------------- */
+const Store = {
+  user: null,          // REAL BACKEND: Firebase Auth user
+  theme: 'light',
+  route: '#/welcome',
+  groups: {},           // REAL BACKEND: /groups/{groupId}
+  currentGroupId: null,
+  sos: {},               // per group sos state
+  notifications: [],
+  adPrefs: { personalized:true, local:true, premium:false },
+  sim: null,
+  geoWatchId: null,
+  userCoords: null,
+  usingRealGps: false,
+
+  save(){ /* demo mode: intentionally not persisted between reloads */ },
+
+  createDemoUser(name, email){
+    this.user = { uid: uid(), name, email, avatar:null, phone:'', emergencyContact:'',
+      createdAt: Date.now(), notifPrefs:{push:true,email:true}, privacy:{shareLocation:true} };
+  },
+
+  createGroup({name, place, radius, description}){
+    const id = uid();
+    const code = String(Math.floor(100000 + Math.random()*900000)); // REAL BACKEND: generate server-side, check collisions
+    const center = this.userCoords ? { ...this.userCoords } : { ...DEFAULT_CENTER };
+    const mePos = this.userCoords ? { ...this.userCoords } : { ...center };
+    const meDist = Math.round(haversineMeters(center.lat, center.lng, mePos.lat, mePos.lng));
+    const me = { uid:this.user.uid, name:this.user.name, role:'owner', status:'safe',
+      lat: mePos.lat, lng: mePos.lng, distance: meDist, angle:0, lastUpdate:Date.now(),
+      battery:0.92, online:true, arrived:false, gpsReal:!!this.userCoords };
+    const group = {
+      id, name, place, radius: radius||RADIUS_DEFAULT, description: description||'',
+      center, code, ownerId:this.user.uid,
+      members: { [me.uid]: me },
+      messages: [],
+      meetup: { options: [], selectedId:null, locked:false, votes:{} },
+      createdAt: Date.now()
+    };
+    this.groups[id] = group;
+    this.seedDemoMembers(group);
+    this.currentGroupId = id;
+    this.startSimulation(id);
+
+    // Resolve event place name via OpenStreetMap Nominatim in the background
+    if(place){
+      geocodePlace(place).then(found=>{
+        if(!found || !this.groups[id]) return;
+        this.recenterGroupCoordinates(id, found.lat, found.lng, true);
+        if(MapView.groupId === id && MapView.map){
+          MapView.recenter();
+        }
+        window.dispatchEvent(new Event('sc:tick'));
+      });
+    }
+    return group;
+  },
+
+  recenterGroupCoordinates(groupId, newLat, newLng, keepMeAtRealGps){
+    const g = this.groups[groupId];
+    if(!g) return;
+    g.center = { lat: newLat, lng: newLng };
+    Object.values(g.members).forEach(m=>{
+      if(m.uid === this.user.uid && keepMeAtRealGps && this.usingRealGps && this.userCoords){
+        m.lat = this.userCoords.lat;
+        m.lng = this.userCoords.lng;
+        m.distance = Math.round(haversineMeters(g.center.lat, g.center.lng, m.lat, m.lng));
+        return;
+      }
+      const pos = offsetLatLng(g.center.lat, g.center.lng, m.distance || 0, m.angle || 0);
+      m.lat = pos.lat;
+      m.lng = pos.lng;
+    });
+    g.meetup.options.forEach(o=>{
+      const pos = offsetLatLng(g.center.lat, g.center.lng, o.distance || 80, o.angle || 45);
+      o.lat = pos.lat;
+      o.lng = pos.lng;
+    });
+  },
+
+  joinGroupByCode(code){
+    const g = Object.values(this.groups).find(g=>g.code===code);
+    if(!g) return null;
+    if(!g.members[this.user.uid]){
+      const angle = Math.random()*360;
+      const dist = Math.round(Math.random()*40);
+      const pos = this.userCoords ? { ...this.userCoords } : offsetLatLng(g.center.lat, g.center.lng, dist, angle);
+      const actualDist = Math.round(haversineMeters(g.center.lat, g.center.lng, pos.lat, pos.lng));
+      g.members[this.user.uid] = { uid:this.user.uid, name:this.user.name, role:'member', status:'safe',
+        lat: pos.lat, lng: pos.lng, distance: actualDist, angle, lastUpdate:Date.now(),
+        battery:0.8, online:true, arrived:false, gpsReal:!!this.userCoords };
+      this.pushNotification(g.id, `${this.user.name} joined the circle`);
+    }
+    this.currentGroupId = g.id;
+    if(!this.sim) this.startSimulation(g.id);
+    return g;
+  },
+
+  seedDemoMembers(group){
+    const demoNames = ["Asha Rao","Vikram Shah","Meera Iyer","Dev Kulkarni"];
+    demoNames.forEach((n,i)=>{
+      const id = 'demo_'+i;
+      const distance = Math.round(20+Math.random()*60);
+      const angle = (i * 85 + Math.random()*35) % 360;
+      const pos = offsetLatLng(group.center.lat, group.center.lng, distance, angle);
+      group.members[id] = {
+        uid:id, name:n, role:'member', status:'safe',
+        lat: pos.lat, lng: pos.lng,
+        distance, angle,
+        lastUpdate: Date.now(), battery: 0.4+Math.random()*0.6,
+        online: true, arrived:false, demo:true
+      };
+    });
+  },
+
+  startSimulation(groupId){
+    if(this.sim) clearInterval(this.sim);
+    this.sim = setInterval(()=>{
+      const g = this.groups[groupId];
+      if(!g) return;
+      Object.values(g.members).forEach(m=>{
+        if(m.uid === this.user.uid) return; // real user driven by browser geolocation
+        if(!m.demo) return;
+        if(Math.random() < 0.04){ m.online = !m.online; }
+        if(!m.online){ return; }
+        m.distance = Math.max(5, m.distance + (Math.random()*28-13));
+        m.angle = (m.angle + (Math.random()*20-10) + 360) % 360;
+        const pos = offsetLatLng(g.center.lat, g.center.lng, m.distance, m.angle);
+        m.lat = pos.lat;
+        m.lng = pos.lng;
+        m.distance = haversineMeters(g.center.lat, g.center.lng, m.lat, m.lng);
+        m.lastUpdate = Date.now();
+        m.battery = Math.max(0.05, m.battery - 0.0005);
+        const prevStatus = m.status;
+        if(m.distance <= g.radius) m.status = 'safe';
+        else if(m.distance <= g.radius*1.6) m.status = 'warning';
+        else m.status = 'separated';
+        if(prevStatus!=='separated' && m.status==='separated'){
+          this.pushNotification(g.id, `${m.name} may have separated from the group`);
+        }
+        if(g.meetup.selectedId){
+          const opt = g.meetup.options.find(o=>o.id===g.meetup.selectedId);
+          const distToMeetup = opt && opt.lat != null ? haversineMeters(m.lat, m.lng, opt.lat, opt.lng) : m.distance;
+          if(opt && distToMeetup <= 30 && !m.arrived){
+            m.arrived = true;
+            this.pushNotification(g.id, `${m.name} arrived at ${opt.name}`);
+          }
+        }
+      });
+      window.dispatchEvent(new Event('sc:tick'));
+    }, 2200);
+  },
+
+  applyUserGps(lat, lng, groupId){
+    this.userCoords = { lat, lng };
+    this.usingRealGps = true;
+    const g = this.groups[groupId || this.currentGroupId];
+    if(!g || !this.user) return;
+    const me = g.members[this.user.uid];
+    if(!me) return;
+    if(!this.user.privacy.shareLocation) return;
+    // If user is far from the demo center (> 2km), move the demo circle to user's real area so nearby markers stay visible
+    const distFromCenter = haversineMeters(g.center.lat, g.center.lng, lat, lng);
+    if(distFromCenter > 2000){
+      this.recenterGroupCoordinates(g.id, lat, lng, false);
+    }
+    me.lat = lat;
+    me.lng = lng;
+    me.gpsReal = true;
+    me.lastUpdate = Date.now();
+    me.distance = haversineMeters(g.center.lat, g.center.lng, lat, lng);
+    if(me.status !== 'sos'){
+      if(me.distance <= g.radius) me.status = 'safe';
+      else if(me.distance <= g.radius*1.6) me.status = 'warning';
+      else me.status = 'separated';
+    }
+  },
+
+  pushNotification(groupId, text){
+    this.notifications.unshift({ id:uid(), groupId, text, time:Date.now(), read:false });
+    toast(text);
+  },
+
+  sendMessage(groupId, text){
+    const g = this.groups[groupId];
+    const msg = { id:uid(), senderId:this.user.uid, senderName:this.user.name, text, time:Date.now(), status:'sent' };
+    g.messages.push(msg);
+    // simulate a reply from a demo member sometimes
+    if(Math.random()<0.5){
+      setTimeout(()=>{
+        const demo = Object.values(g.members).find(m=>m.demo && m.online);
+        if(!demo) return;
+        g.messages.push({ id:uid(), senderId:demo.uid, senderName:demo.name,
+          text: pickReply(), time:Date.now(), status:'sent' });
+        window.dispatchEvent(new Event('sc:tick'));
+      }, 900+Math.random()*1200);
+    }
+  },
+
+  activateSOS(groupId){
+    const g = this.groups[groupId];
+    const me = g.members[this.user.uid];
+    const lat = (me && me.lat != null) ? me.lat : (g && g.center ? g.center.lat : DEFAULT_CENTER.lat);
+    const lng = (me && me.lng != null) ? me.lng : (g && g.center ? g.center.lng : DEFAULT_CENTER.lng);
+    this.sos[groupId] = { state:'ACTIVE', by:this.user.uid, time:Date.now(),
+      lat: Number(lat).toFixed(5), lng: Number(lng).toFixed(5) };
+    if(me) me.status='sos';
+    this.pushNotification(groupId, `🚨 ${this.user.name} triggered an SOS`);
+  },
+  acknowledgeSOS(groupId){ if(this.sos[groupId]){ this.sos[groupId].state='ACKNOWLEDGED'; this.pushNotification(groupId,'SOS acknowledged by group'); } },
+  resolveSOS(groupId){
+    if(this.sos[groupId]){ this.sos[groupId].state='RESOLVED';
+      const g=this.groups[groupId]; const me=g.members[this.user.uid]; if(me) me.status='safe';
+      this.pushNotification(groupId,'SOS resolved — everyone is safe'); }
+  }
+};
+
+function pickReply(){
+  const r = ["On my way!","Got it 👍","I'm near the food court","All good here","See you at the meetup point","Copy that"];
+  return r[Math.floor(Math.random()*r.length)];
+}
+
+function toast(msg){
+  const host = document.getElementById('toast-host');
+  const el = document.createElement('div');
+  el.className='toast'; el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(()=>el.remove(), 3200);
+}
+
+/* ---------------------------------------------------------------------
+   ROUTER
+--------------------------------------------------------------------- */
+function nav(hash){ location.hash = hash; }
+window.addEventListener('hashchange', render);
+window.addEventListener('sc:tick', ()=>{
+  if(!location.hash.startsWith('#/groups/')) return;
+  if(MapView.tryLiveUpdate()) return;
+  render();
+});
+
+function requireAuth(){
+  if(!Store.user){ nav('#/login'); return false; }
+  return true;
+}
+
+function render(){
+  MapView.destroy();
+  document.body.setAttribute('data-theme', Store.theme);
+  const app = document.getElementById('app');
+  const hash = location.hash || '#/welcome';
+  let html = '';
+
+  if(hash==='#/welcome') html = ScreenWelcome();
+  else if(hash==='#/login') html = ScreenLogin();
+  else if(hash==='#/register') html = ScreenRegister();
+  else if(hash==='#/forgot-password') html = ScreenForgot();
+  else if(hash.startsWith('#/groups/create')) { if(!requireAuth())return; html = Shell(ScreenCreateGroup()); }
+  else if(hash.startsWith('#/groups/join')) { if(!requireAuth())return; html = Shell(ScreenJoinGroup()); }
+  else if(hash.startsWith('#/groups/') ) { if(!requireAuth())return; html = Shell(ScreenGroupDashboard(hash)); }
+  else if(hash==='#/sos') { if(!requireAuth())return; html = ScreenSOS(); }
+  else if(hash==='#/profile') { if(!requireAuth())return; html = Shell(ScreenProfile()); }
+  else if(hash==='#/privacy') { if(!requireAuth())return; html = Shell(ScreenPrivacy()); }
+  else if(hash==='#/settings') { if(!requireAuth())return; html = Shell(ScreenSettings()); }
+  else if(hash==='#/ads') { if(!requireAuth())return; html = Shell(ScreenAds()); }
+  else if(hash==='#/help') { if(!requireAuth())return; html = Shell(ScreenHelp()); }
+  else if(hash==='#/home' || hash==='#/') { if(!requireAuth())return; html = Shell(ScreenHome()); }
+  else html = Shell(ScreenHome());
+
+  app.innerHTML = html;
+  afterRender(hash);
+}
+
+/* ---------------------------------------------------------------------
+   SHELL (sidebar / topbar / bottom nav)
+--------------------------------------------------------------------- */
+function Shell(innerHtml){
+  const g = Store.currentGroupId ? Store.groups[Store.currentGroupId] : null;
+  const items = [
+    {href:'#/home', icon:'🏠', label:'Home'},
+    {href: g ? `#/groups/${g.id}/map` : '#/groups/join', icon:'🗺️', label:'Live Map'},
+    {href: g ? `#/groups/${g.id}/chat` : '#/groups/join', icon:'💬', label:'Chat'},
+    {href: g ? `#/groups/${g.id}/meetup` : '#/groups/join', icon:'📍', label:'Meetup'},
+    {href:'#/sos', icon:'🚨', label:'SOS'},
+    {href:'#/profile', icon:'👤', label:'Profile'},
+    {href:'#/settings', icon:'⚙️', label:'Settings'},
+  ];
+  const cur = location.hash;
+  const navHtml = items.map(it=>`
+    <div class="nav-item ${cur===it.href?'active':''}" onclick="nav('${it.href}')">
+      <span class="nav-icon">${it.icon}</span><span>${it.label}</span>
+    </div>`).join('');
+  return `
+  <div class="app-shell">
+    <div class="sidebar">
+      <div class="brand"><div class="brand-mark">SC</div><div><div class="brand-name">SafeCircle</div><div class="tagline" style="margin-top:0;font-size:11.5px;">Stay Together. Stay Safe.</div></div></div>
+      <div style="height:8px;"></div>
+      ${navHtml}
+      <div style="flex:1;"></div>
+      <div class="demo-badge">● DEMO MODE</div>
+    </div>
+    <div class="main-col">
+      <div class="topbar">
+        <div class="brand"><div class="brand-mark" style="width:32px;height:32px;font-size:14px;">SC</div><div class="brand-name" style="font-size:16px;">SafeCircle</div></div>
+        <div class="row"><span class="demo-badge">DEMO</span></div>
+      </div>
+      <div class="content">${innerHtml}</div>
+      <div class="bottom-nav">${navHtml}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------------
+   AUTH SCREENS
+--------------------------------------------------------------------- */
+function ScreenWelcome(){
+  return `
+  <div class="auth-shell">
+    <div class="auth-card stack" style="text-align:center;">
+      <div class="brand" style="justify-content:center;">
+        <div class="brand-mark">SC</div>
+        <div style="text-align:left;"><div class="brand-name">SafeCircle</div></div>
+      </div>
+      <h1 style="font-size:26px;margin-top:10px;">Stay Together. Stay Safe.</h1>
+      <p class="muted">Technology for Togetherness — real-time safety circles for festivals, treks, family outings and crowded events.</p>
+      <div class="stack" style="margin-top:10px;">
+        <button class="btn btn-primary btn-block" onclick="nav('#/register')">Get Started</button>
+        <button class="btn btn-secondary btn-block" onclick="nav('#/login')">I already have an account</button>
+      </div>
+      <div class="small muted" style="margin-top:14px;">Running in DEMO MODE — no real servers are used. See README for real Firebase/Mapbox setup.</div>
+    </div>
+  </div>`;
+}
+
+function ScreenLogin(){
+  return `
+  <div class="auth-shell"><div class="card auth-card">
+    <div class="brand"><div class="brand-mark">SC</div><div class="brand-name">SafeCircle</div></div>
+    <h2 style="margin:14px 0 4px;">Welcome back</h2>
+    <p class="muted small" style="margin-bottom:18px;">Log in to see your safety circles.</p>
+    <div id="login-error"></div>
+    <div class="field"><label>Email</label><input class="input" id="login-email" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input class="input" id="login-pass" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">Log In</button>
+    <div class="row between" style="margin-top:14px;">
+      <a class="small" style="cursor:pointer;color:var(--purple);font-weight:600;" onclick="nav('#/forgot-password')">Forgot password?</a>
+      <a class="small" style="cursor:pointer;color:var(--purple);font-weight:600;" onclick="nav('#/register')">Create account</a>
+    </div>
+  </div></div>`;
+}
+
+function ScreenRegister(){
+  return `
+  <div class="auth-shell"><div class="card auth-card">
+    <div class="brand"><div class="brand-mark">SC</div><div class="brand-name">SafeCircle</div></div>
+    <h2 style="margin:14px 0 4px;">Create your account</h2>
+    <p class="muted small" style="margin-bottom:18px;">It takes less than a minute.</p>
+    <div id="register-error"></div>
+    <div class="field"><label>Full name</label><input class="input" id="reg-name" placeholder="Jordan Alvarez"></div>
+    <div class="field"><label>Email</label><input class="input" id="reg-email" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input class="input" id="reg-pass" type="password" placeholder="At least 6 characters"></div>
+    <button class="btn btn-primary btn-block" onclick="doRegister()">Create Account</button>
+    <div class="center small" style="margin-top:14px;">Already have an account?
+      <a style="cursor:pointer;color:var(--purple);font-weight:600;" onclick="nav('#/login')">Log in</a>
+    </div>
+  </div></div>`;
+}
+
+function ScreenForgot(){
+  return `
+  <div class="auth-shell"><div class="card auth-card">
+    <h2>Reset your password</h2>
+    <p class="muted small" style="margin-bottom:18px;">Enter your email and we'll send a reset link. (Demo: this just simulates the request.)</p>
+    <div class="field"><label>Email</label><input class="input" id="forgot-email" type="email" placeholder="you@example.com"></div>
+    <button class="btn btn-primary btn-block" onclick="doForgot()">Send Reset Link</button>
+    <div class="center small" style="margin-top:14px;"><a style="cursor:pointer;color:var(--purple);font-weight:600;" onclick="nav('#/login')">Back to login</a></div>
+  </div></div>`;
+}
+
+function fieldError(id,msg){
+  document.getElementById(id).innerHTML = `<div class="banner banner-danger" style="margin-bottom:14px;">⚠️ ${msg}</div>`;
+}
+function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if(!email || !pass){ fieldError('login-error','Please enter your email and password.'); return; }
+  // REAL BACKEND: firebase.auth().signInWithEmailAndPassword(email, pass)
+  Store.createDemoUser(email.split('@')[0].replace(/[._]/g,' ')||'Explorer', email);
+  toast('Welcome back!');
+  nav('#/home');
+}
+function doRegister(){
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  if(!name || !email || !pass){ fieldError('register-error','All fields are required.'); return; }
+  if(pass.length<6){ fieldError('register-error','Password must be at least 6 characters.'); return; }
+  // REAL BACKEND: firebase.auth().createUserWithEmailAndPassword + write /users/{uid} profile
+  Store.createDemoUser(name, email);
+  toast('Account created');
+  nav('#/home');
+}
+function doForgot(){
+  const email = document.getElementById('forgot-email').value.trim();
+  if(!email){ toast('Enter an email first'); return; }
+  toast('If that email exists, a reset link was sent.');
+  nav('#/login');
+}
+
+/* ---------------------------------------------------------------------
+   HOME
+--------------------------------------------------------------------- */
+function ScreenHome(){
+  const g = Store.currentGroupId ? Store.groups[Store.currentGroupId] : null;
+  const members = g ? Object.values(g.members) : [];
+  const counts = {safe:0,warning:0,separated:0,offline:0};
+  members.forEach(m=>{
+    if(!m.online) counts.offline++;
+    else if(m.status==='safe') counts.safe++;
+    else if(m.status==='warning') counts.warning++;
+    else if(m.status==='separated'||m.status==='sos') counts.separated++;
+  });
+  const sos = g ? Store.sos[g.id] : null;
+  return `
+    <div class="stack">
+      <div class="row between">
+        <div><h2>Hi, ${Store.user.name.split(' ')[0]} 👋</h2><p class="muted small">${new Date().toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric'})}</p></div>
+        <div class="avatar">${initials(Store.user.name)}</div>
+      </div>
+      ${sos && sos.state!=='RESOLVED' ? `<div class="banner banner-danger">🚨 SOS ${sos.state} in your circle — <a style="text-decoration:underline;cursor:pointer;" onclick="nav('#/sos')">view details</a></div>` : ''}
+
+      ${g ? `
+      <div class="card">
+        <div class="row between"><h3>${g.name}</h3><span class="chip chip-safe">Code ${g.code}</span></div>
+        <p class="muted small" style="margin:6px 0 14px;">${g.place || 'No location set'} · Radius ${g.radius}m</p>
+        <div class="summary-grid">
+          <div class="summary-item"><div class="summary-num" style="color:var(--green)">${counts.safe}</div><div class="small muted">Safe</div></div>
+          <div class="summary-item"><div class="summary-num" style="color:var(--amber)">${counts.warning}</div><div class="small muted">Warning</div></div>
+          <div class="summary-item"><div class="summary-num" style="color:var(--red)">${counts.separated}</div><div class="small muted">Separated</div></div>
+          <div class="summary-item"><div class="summary-num" style="color:var(--ink-soft)">${counts.offline}</div><div class="small muted">Offline</div></div>
+        </div>
+      </div>` : `
+      <div class="card center">
+        <div style="font-size:36px;">🧭</div>
+        <h3 style="margin-top:6px;">No active Safety Circle</h3>
+        <p class="muted small">Create a circle for your group, or join one with a 6-digit code.</p>
+      </div>`}
+
+      <div class="grid-actions">
+        <div class="action-tile" onclick="nav('#/groups/create')"><div class="ic">➕</div><div class="small" style="font-weight:700;">Create Circle</div></div>
+        <div class="action-tile" onclick="nav('#/groups/join')"><div class="ic">🔗</div><div class="small" style="font-weight:700;">Join Circle</div></div>
+        <div class="action-tile" onclick="${g?`nav('#/groups/${g.id}/map')`:`nav('#/groups/join')`}"><div class="ic">🗺️</div><div class="small" style="font-weight:700;">Live Map</div></div>
+        <div class="action-tile" onclick="${g?`nav('#/groups/${g.id}/chat')`:`nav('#/groups/join')`}"><div class="ic">💬</div><div class="small" style="font-weight:700;">Group Chat</div></div>
+        <div class="action-tile" onclick="${g?`nav('#/groups/${g.id}/meetup')`:`nav('#/groups/join')`}"><div class="ic">📍</div><div class="small" style="font-weight:700;">Find Meetup</div></div>
+        <div class="action-tile" onclick="nav('#/sos')" style="background:rgba(233,54,69,0.08);"><div class="ic">🚨</div><div class="small" style="font-weight:700;color:var(--red);">SOS</div></div>
+      </div>
+    </div>`;
+}
+
+/* ---------------------------------------------------------------------
+   CREATE / JOIN GROUP
+--------------------------------------------------------------------- */
+function ScreenCreateGroup(){
+  return `
+  <div class="card" style="max-width:520px;margin:0 auto;">
+    <h2>Create a Safety Circle</h2>
+    <p class="muted small" style="margin-bottom:18px;">Set up a group so everyone can share live location safely.</p>
+    <div class="field"><label>Group name</label><input class="input" id="cg-name" placeholder="e.g. Diwali Mela Squad"></div>
+    <div class="field"><label>Event / location</label><input class="input" id="cg-place" placeholder="e.g. Nashik Grounds"></div>
+    <div class="field"><label>Safety radius (meters)</label><input class="input" id="cg-radius" type="number" value="100"></div>
+    <div class="field"><label>Description (optional)</label><input class="input" id="cg-desc" placeholder="Anything the group should know"></div>
+    <button class="btn btn-primary btn-block" onclick="doCreateGroup()">Create Circle</button>
+  </div>`;
+}
+function doCreateGroup(){
+  const name = document.getElementById('cg-name').value.trim();
+  if(!name){ toast('Give your circle a name'); return; }
+  const place = document.getElementById('cg-place').value.trim();
+  const radius = parseInt(document.getElementById('cg-radius').value)||RADIUS_DEFAULT;
+  const description = document.getElementById('cg-desc').value.trim();
+  const g = Store.createGroup({name, place, radius, description});
+  showCodeSheet(g);
+}
+function showCodeSheet(g){
+  const overlay = document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML = `
+    <div class="sheet center">
+      <div class="sheet-handle"></div>
+      <h3>Circle created 🎉</h3>
+      <p class="muted small">Share this code so others can join</p>
+      <div class="code-display">${g.code}</div>
+      <div class="row" style="justify-content:center;gap:10px;">
+        <button class="btn btn-secondary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText('${g.code}'); toast('Code copied')">Copy</button>
+        <button class="btn btn-secondary btn-sm" onclick="toast('Share sheet would open here')">Share</button>
+        <button class="btn btn-secondary btn-sm" onclick="toast('QR code would render here')">QR</button>
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:18px;" onclick="this.closest('.overlay').remove(); nav('#/groups/${g.id}/map')">Continue</button>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function ScreenJoinGroup(){
+  return `
+  <div class="card center" style="max-width:460px;margin:0 auto;">
+    <h2>Join a Safety Circle</h2>
+    <p class="muted small">Enter the 6-digit code shared with you</p>
+    <div class="code-boxes" id="join-boxes">
+      ${[0,1,2,3,4,5].map(i=>`<input class="code-box" maxlength="1" inputmode="numeric" data-i="${i}">`).join('')}
+    </div>
+    <div id="join-error"></div>
+    <button class="btn btn-primary btn-block" onclick="doJoinGroup()">Join Circle</button>
+    <p class="small muted" style="margin-top:14px;">Tip: demo circles you've created in this session can be joined with their real code. Try code <b>000000</b> for a instant sample circle.</p>
+  </div>`;
+}
+function doJoinGroup(){
+  const boxes = [...document.querySelectorAll('#join-boxes .code-box')];
+  const code = boxes.map(b=>b.value).join('');
+  if(code.length<6 || !/^\d{6}$/.test(code)){
+    document.getElementById('join-error').innerHTML = `<div class="banner banner-danger" style="margin:10px 0;">⚠️ Enter all 6 digits</div>`;
+    return;
+  }
+  if(code==='000000' && !Object.values(Store.groups).some(g=>g.code==='000000')){
+    Store.createGroup({name:'Sample Safety Circle', place:'Demo Fairgrounds', radius:100, description:'A ready-made demo circle'});
+    Object.values(Store.groups).find(g=>g.name==='Sample Safety Circle').code='000000';
+  }
+  const g = Store.joinGroupByCode(code);
+  if(!g){
+    document.getElementById('join-error').innerHTML = `<div class="banner banner-danger" style="margin:10px 0;">⚠️ Invalid or expired code. Please check and try again.</div>`;
+    return;
+  }
+  toast('Joined '+g.name);
+  nav('#/groups/'+g.id+'/map');
+}
+
+/* ---------------------------------------------------------------------
+   GROUP DASHBOARD (map / members / chat / meetup / route / notifications / settings)
+--------------------------------------------------------------------- */
+function parseGroupRoute(hash){
+  const m = hash.match(/^#\/groups\/([^\/]+)(?:\/([a-z]+))?/);
+  return { groupId: m?m[1]:null, tab: m&&m[2] ? m[2] : 'map' };
+}
+function ScreenGroupDashboard(hash){
+  const {groupId, tab} = parseGroupRoute(hash);
+  const g = Store.groups[groupId];
+  if(!g) return `<div class="card center"><h3>Circle not found</h3><button class="btn btn-primary" onclick="nav('#/home')">Go Home</button></div>`;
+  Store.currentGroupId = g.id;
+  const tabs = [['map','Map'],['members','Members'],['chat','Chat'],['meetup','Meetup'],['route','Route'],['notifications','Alerts'],['settings','Settings']];
+  const tabbar = tabs.map(([key,label])=>`<div class="tab ${tab===key?'active':''}" onclick="nav('#/groups/${g.id}/${key}')">${label}</div>`).join('');
+  let body='';
+  if(tab==='map') body = TabMap(g);
+  else if(tab==='members') body = TabMembers(g);
+  else if(tab==='chat') body = TabChat(g);
+  else if(tab==='meetup' || tab==='vote') body = TabMeetup(g);
+  else if(tab==='route') body = TabRoute(g);
+  else if(tab==='notifications') body = TabNotifications(g);
+  else if(tab==='settings') body = TabGroupSettings(g);
+  else body = TabMap(g);
+  return `
+    <div class="row between" style="margin-bottom:10px;">
+      <h2 style="font-size:20px;">${g.name}</h2>
+      <span class="chip chip-safe">🔑 ${g.code}</span>
+    </div>
+    <div class="tabbar">${tabbar}</div>
+    ${body}`;
+}
+
+function statusChip(status, online){
+  if(!online) return `<span class="chip chip-offline"><span class="dot dot-offline"></span>Offline</span>`;
+  if(status==='safe') return `<span class="chip chip-safe"><span class="dot dot-safe"></span>Safe</span>`;
+  if(status==='warning') return `<span class="chip chip-warning"><span class="dot dot-warning"></span>Warning</span>`;
+  if(status==='sos') return `<span class="chip chip-sos">🚨 SOS</span>`;
+  return `<span class="chip chip-separated"><span class="dot dot-separated"></span>Separated</span>`;
+}
+
+const MapView = {
+  map: null,
+  mode: null,
+  groupId: null,
+  markers: {},
+  centerMarker: null,
+  safeCircle: null,
+  warnCircle: null,
+  meetupMarker: null,
+  routeLine: null,
+  routeKey: null,
+
+  destroy(){
+    if(this.map){
+      try{ this.map.remove(); }catch(_){}
+    }
+    this.map = null;
+    this.mode = null;
+    this.groupId = null;
+    this.markers = {};
+    this.centerMarker = null;
+    this.safeCircle = null;
+    this.warnCircle = null;
+    this.meetupMarker = null;
+    this.routeLine = null;
+    this.routeKey = null;
+  },
+
+  memberColor(m){
+    if(!m.online) return '#9195b3';
+    if(m.status==='safe') return '#22A866';
+    if(m.status==='warning') return '#F2A51A';
+    return '#E93645';
+  },
+
+  makeMemberIcon(m){
+    const color = this.memberColor(m);
+    const ring = m.status==='sos' ? 'sos-ring' : '';
+    return L.divIcon({
+      className: 'sc-pin-wrap',
+      html: `<div class="sc-pin ${ring}" style="background:${color};">${initials(m.name)}</div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+  },
+
+  addTiles(map){
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+  },
+
+  showUnavailable(el){
+    el.innerHTML = `<div class="center muted small" style="padding:40px 16px;">Map tiles could not load (Leaflet library unavailable offline). Check internet connection and reload.</div>`;
+  },
+
+  mountMap(g){
+    const el = document.getElementById('sc-map');
+    if(!el) return;
+    if(typeof L === 'undefined'){ this.showUnavailable(el); return; }
+    const center = g.center || DEFAULT_CENTER;
+    const map = L.map(el, { zoomControl: true }).setView([center.lat, center.lng], 16);
+    this.addTiles(map);
+    this.map = map;
+    this.mode = 'map';
+    this.groupId = g.id;
+    this.markers = {};
+
+    this.warnCircle = L.circle([center.lat, center.lng], {
+      radius: g.radius * 1.6, color: '#F2A51A', weight: 1.5, dashArray: '5 5',
+      fillColor: '#F2A51A', fillOpacity: 0.08
+    }).addTo(map);
+
+    this.safeCircle = L.circle([center.lat, center.lng], {
+      radius: g.radius, color: '#22A866', weight: 2,
+      fillColor: '#22A866', fillOpacity: 0.10
+    }).addTo(map);
+
+    this.centerMarker = L.marker([center.lat, center.lng], {
+      icon: L.divIcon({ className:'sc-pin-wrap', html:'<div class="sc-center-pin"></div>', iconSize:[16,16], iconAnchor:[8,8] })
+    }).addTo(map).bindTooltip(g.place || 'Event center');
+
+    this.syncMeetupPin(g);
+    this.syncMemberMarkers(g);
+    this.recenter();
+    setTimeout(()=>{ if(this.map) this.map.invalidateSize(); }, 60);
+  },
+
+  syncMeetupPin(g){
+    if(!this.map) return;
+    const opt = g.meetup && g.meetup.selectedId ? g.meetup.options.find(o=>o.id===g.meetup.selectedId) : null;
+    if(opt && opt.lat != null){
+      if(!this.meetupMarker){
+        this.meetupMarker = L.marker([opt.lat, opt.lng], {
+          icon: L.divIcon({ className:'sc-pin-wrap', html:'<div class="sc-meetup-pin">📍</div>', iconSize:[24,24], iconAnchor:[12,24] })
+        }).addTo(this.map).bindTooltip('Meetup: '+opt.name);
+      } else {
+        this.meetupMarker.setLatLng([opt.lat, opt.lng]);
+      }
+    } else if(this.meetupMarker){
+      this.meetupMarker.remove();
+      this.meetupMarker = null;
+    }
+  },
+
+  syncMemberMarkers(g){
+    if(!this.map) return;
+    const members = Object.values(g.members);
+    members.forEach(m=>{
+      const lat = m.lat != null ? m.lat : g.center.lat;
+      const lng = m.lng != null ? m.lng : g.center.lng;
+      const icon = this.makeMemberIcon(m);
+      if(!this.markers[m.uid]){
+        const mk = L.marker([lat, lng], { icon }).addTo(this.map);
+        mk.on('click', ()=>openMemberSheet(g.id, m.uid));
+        mk.bindTooltip(m.name + (m.uid===Store.user.uid?' (you)':''));
+        this.markers[m.uid] = mk;
+      } else {
+        this.markers[m.uid].setLatLng([lat, lng]);
+        this.markers[m.uid].setIcon(icon);
+      }
+    });
+  },
+
+  recenter(){
+    const g = Store.groups[this.groupId];
+    if(!this.map || !g) return;
+    if(this.safeCircle){
+      try{
+        const b = this.warnCircle ? this.warnCircle.getBounds() : this.safeCircle.getBounds();
+        this.map.fitBounds(b.pad(0.18));
+        return;
+      }catch(_){}
+    }
+    const c = g.center || DEFAULT_CENTER;
+    this.map.setView([c.lat, c.lng], 16);
+  },
+
+  mountRoute(g){
+    const el = document.getElementById('sc-route-map');
+    if(!el) return;
+    if(typeof L === 'undefined'){ this.showUnavailable(el); return; }
+    const opt = g.meetup.options.find(o=>o.id===g.meetup.selectedId);
+    if(!opt) return;
+    const me = g.members[Store.user.uid];
+    const startLat = me && me.lat != null ? me.lat : g.center.lat;
+    const startLng = me && me.lng != null ? me.lng : g.center.lng;
+    const destLat = opt.lat != null ? opt.lat : g.center.lat;
+    const destLng = opt.lng != null ? opt.lng : g.center.lng;
+
+    const map = L.map(el, { zoomControl: true }).setView([startLat, startLng], 16);
+    this.addTiles(map);
+    this.map = map;
+    this.mode = 'route';
+    this.groupId = g.id;
+    this.markers = {};
+
+    if(me){
+      this.markers[me.uid] = L.marker([startLat, startLng], { icon: this.makeMemberIcon(me) })
+        .addTo(map).bindTooltip('You');
+    }
+    this.meetupMarker = L.marker([destLat, destLng], {
+      icon: L.divIcon({ className:'sc-pin-wrap', html:'<div class="sc-meetup-pin">📍</div>', iconSize:[24,24], iconAnchor:[12,24] })
+    }).addTo(map).bindTooltip(opt.name);
+
+    this.routeLine = L.polyline([[startLat, startLng], [destLat, destLng]], {
+      color: '#6C3FE0', weight: 4, dashArray: '6 6', opacity: 0.8
+    }).addTo(map);
+    map.fitBounds(L.latLngBounds([[startLat, startLng], [destLat, destLng]]).pad(0.25));
+    setTimeout(()=>{ if(this.map) this.map.invalidateSize(); }, 60);
+
+    this.fetchWalkingRoute(startLat, startLng, destLat, destLng, opt.name);
+  },
+
+  async fetchWalkingRoute(lat1, lng1, lat2, lng2, destName){
+    const key = `${lat1.toFixed(5)},${lng1.toFixed(5)}->${lat2.toFixed(5)},${lng2.toFixed(5)}`;
+    this.routeKey = key;
+    const fallbackDist = Math.round(haversineMeters(lat1, lng1, lat2, lng2));
+    const fallbackEta = Math.max(1, Math.round(fallbackDist / 75));
+    const sumEl = document.getElementById('route-summary');
+    try{
+      const url = `https://router.project-osrm.org/route/v1/foot/${lng1},${lat1};${lng2},${lat2}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('OSRM HTTP '+res.status);
+      const data = await res.json();
+      if(this.routeKey !== key || !this.map || this.mode !== 'route') return;
+      if(data.routes && data.routes[0]){
+        const r = data.routes[0];
+        const coords = r.geometry.coordinates.map(([lng, lat])=>[lat, lng]);
+        if(this.routeLine) this.routeLine.remove();
+        this.routeLine = L.polyline(coords, { color: '#6C3FE0', weight: 5, opacity: 0.9 }).addTo(this.map);
+        this.map.fitBounds(this.routeLine.getBounds().pad(0.25));
+        const dist = Math.round(r.distance || fallbackDist);
+        const eta = Math.max(1, Math.round((r.duration || dist/1.25)/60));
+        if(sumEl) sumEl.textContent = `${dist}m walking route · Estimated ${eta} min`;
+        return;
+      }
+    }catch(_){}
+    if(sumEl) sumEl.textContent = `${fallbackDist}m straight-line · Estimated ${fallbackEta} min walk`;
+  },
+
+  tryLiveUpdate(){
+    if(!this.map || !this.groupId) return false;
+    const g = Store.groups[this.groupId];
+    if(!g) return false;
+    if(this.mode === 'map'){
+      const el = document.getElementById('sc-map');
+      if(!el) return false;
+      const c = g.center || DEFAULT_CENTER;
+      if(this.safeCircle) this.safeCircle.setLatLng([c.lat, c.lng]).setRadius(g.radius);
+      if(this.warnCircle) this.warnCircle.setLatLng([c.lat, c.lng]).setRadius(g.radius * 1.6);
+      if(this.centerMarker) this.centerMarker.setLatLng([c.lat, c.lng]);
+      this.syncMeetupPin(g);
+      this.syncMemberMarkers(g);
+      const listEl = document.getElementById('map-member-list');
+      if(listEl) listEl.innerHTML = renderMapMemberList(g);
+      const badgeEl = document.getElementById('map-gps-badge');
+      if(badgeEl){
+        badgeEl.className = Store.usingRealGps ? 'demo-badge gps-badge-live' : 'demo-badge';
+        badgeEl.textContent = Store.usingRealGps ? '● LIVE GPS + OSM' : 'OPENSTREETMAP · DEMO';
+      }
+      return true;
+    }
+    if(this.mode === 'route'){
+      const el = document.getElementById('sc-route-map');
+      if(!el) return false;
+      const me = g.members[Store.user.uid];
+      if(me && this.markers[me.uid] && me.lat != null){
+        this.markers[me.uid].setLatLng([me.lat, me.lng]).setIcon(this.makeMemberIcon(me));
+      }
+      const listEl = document.getElementById('route-member-list');
+      if(listEl) listEl.innerHTML = renderRouteMemberList(g);
+      return true;
+    }
+    return false;
+  }
+};
+
+function useMyGps(groupId){
+  if(!('geolocation' in navigator)){
+    toast('Browser geolocation is not supported');
+    return;
+  }
+  toast('Requesting your GPS location…');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    Store.applyUserGps(pos.coords.latitude, pos.coords.longitude, groupId);
+    if(!MapView.tryLiveUpdate()) render();
+    MapView.recenter();
+    toast('Centered on your live GPS location');
+    if(!Store.geoWatchId){
+      Store.geoWatchId = navigator.geolocation.watchPosition(p=>{
+        Store.applyUserGps(p.coords.latitude, p.coords.longitude, Store.currentGroupId);
+        MapView.tryLiveUpdate();
+      }, ()=>{}, { enableHighAccuracy:true, maximumAge:5000, timeout:10000 });
+    }
+  }, err=>{
+    toast('Location unavailable (' + (err.message || 'permission denied') + ') — showing map demo');
+  }, { enableHighAccuracy:true, timeout:8000 });
+}
+
+function renderMapMemberList(g){
+  const members = Object.values(g.members);
+  return members.map(m=>`
+    <div class="member-row" onclick="openMemberSheet('${g.id}','${m.uid}')">
+      <div class="avatar">${initials(m.name)}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="row between"><b class="small">${m.name}${m.uid===Store.user.uid?' (you)':''}</b>${statusChip(m.status,m.online)}</div>
+        <div class="small muted">${m.online? Math.round(m.distance)+'m from center · updated '+timeAgo(m.lastUpdate) : 'Last seen '+timeAgo(m.lastUpdate)}</div>
+      </div>
+    </div>`).join('');
+}
+
+function TabMap(g){
+  return `
+  <div class="map-wrap">
+    <div class="row between" style="margin-bottom:8px;">
+      <div class="small muted">${escapeHtml(g.place || 'Event location')} · Safety radius ${g.radius}m</div>
+      <div id="map-gps-badge" class="${Store.usingRealGps ? 'demo-badge gps-badge-live' : 'demo-badge'}">${Store.usingRealGps ? '● LIVE GPS + OSM' : 'OPENSTREETMAP · DEMO'}</div>
+    </div>
+    <div id="sc-map" class="map-canvas"></div>
+    <div class="row" style="gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+      <span class="small muted"><span class="dot dot-safe" style="display:inline-block;margin-right:5px;"></span>Safe (≤${g.radius}m)</span>
+      <span class="small muted"><span class="dot dot-warning" style="display:inline-block;margin-right:5px;"></span>Warning</span>
+      <span class="small muted"><span class="dot dot-separated" style="display:inline-block;margin-right:5px;"></span>Separated</span>
+      <span class="small muted"><span class="dot dot-offline" style="display:inline-block;margin-right:5px;"></span>Offline</span>
+    </div>
+    <div class="map-controls">
+      <button class="map-ctrl-btn" title="Recenter map" onclick="MapView.recenter()">◎</button>
+      <button class="map-ctrl-btn" title="Use my GPS location" onclick="useMyGps('${g.id}')">📍</button>
+      <button class="map-ctrl-btn" title="Group chat" onclick="nav('#/groups/${g.id}/chat')">💬</button>
+      <button class="map-ctrl-btn" title="SOS" onclick="nav('#/sos')" style="color:var(--red);">🚨</button>
+    </div>
+  </div>
+  <div class="member-list" id="map-member-list">
+    ${renderMapMemberList(g)}
+  </div>`;
+}
+
+function timeAgo(ts){
+  const s = Math.max(0, Math.round((Date.now()-ts)/1000));
+  if(s<5) return 'just now';
+  if(s<60) return s+'s ago';
+  const m = Math.round(s/60);
+  return m+'m ago';
+}
+
+function openMemberSheet(groupId, uidVal){
+  const g = Store.groups[groupId]; const m = g.members[uidVal];
+  const eta = m.online ? Math.max(1,Math.round(m.distance/70)) : null;
+  const overlay = document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML = `
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="row" style="gap:14px;">
+        <div class="avatar" style="width:52px;height:52px;font-size:18px;">${initials(m.name)}</div>
+        <div><h3>${m.name}${m.uid===Store.user.uid?' (you)':''}</h3>${statusChip(m.status,m.online)}</div>
+      </div>
+      <div class="stack" style="margin-top:16px;">
+        <div class="row between"><span class="muted small">Location</span><span class="small">${m.online?'Live':'Last known'}</span></div>
+        <div class="row between"><span class="muted small">Distance from center</span><span class="small">${Math.round(m.distance)} m</span></div>
+        <div class="row between"><span class="muted small">${m.online?'Live ETA to center':'Estimated ETA'}</span><span class="small">${eta?eta+' min':'Not enough data'}</span></div>
+        <div class="row between"><span class="muted small">Battery</span><span class="small">${Math.round(m.battery*100)}%</span></div>
+        <div class="row between"><span class="muted small">Last update</span><span class="small">${timeAgo(m.lastUpdate)}</span></div>
+        <div class="row between"><span class="muted small">Coordinates</span><span class="small">${m.lat != null ? m.lat.toFixed(5)+', '+m.lng.toFixed(5) : '—'}</span></div>
+        <div class="row between"><span class="muted small">Location source</span><span class="small">${m.gpsReal ? 'Browser Geolocation (live)' : (m.online ? 'Simulated GPS' : 'Cached last-known')}</span></div>
+      </div>
+      <button class="btn btn-secondary btn-block" style="margin-top:18px;" onclick="this.closest('.overlay').remove()">Close</button>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function TabMembers(g){
+  const members = Object.values(g.members);
+  return `<div class="stack">
+    ${members.map(m=>`
+      <div class="card row between">
+        <div class="row" style="gap:12px;"><div class="avatar">${initials(m.name)}</div>
+          <div><b class="small">${m.name}${m.uid===Store.user.uid?' (you)':''}</b><div class="small muted">${m.role==='owner'?'Owner / Admin':'Member'}</div></div>
+        </div>
+        ${statusChip(m.status,m.online)}
+      </div>`).join('')}
+    <div class="card center">
+      <p class="small muted">Invite more people with join code</p>
+      <div class="code-display" style="font-size:28px;">${g.code}</div>
+      <button class="btn btn-secondary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText('${g.code}'); toast('Code copied')">Copy Code</button>
+    </div>
+  </div>`;
+}
+
+function TabChat(g){
+  return `
+  <div class="card">
+    <div class="chat-scroll" id="chat-scroll">
+      ${g.messages.length===0 ? `<div class="center muted small" style="margin-top:30px;">No messages yet. Say hi to your circle 👋</div>` : ''}
+      ${g.messages.map(m=>{
+        const mine = m.senderId===Store.user.uid;
+        return `<div class="bubble ${mine?'me':'them'}">
+          ${!mine?`<div style="font-weight:700;font-size:12px;margin-bottom:2px;">${m.senderName}</div>`:''}
+          ${escapeHtml(m.text)}
+          <div class="meta">${new Date(m.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}${mine?' · Sent':''}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="chat-input-row">
+      <input class="input" id="chat-input" placeholder="Message your circle…" onkeydown="if(event.key==='Enter') sendChat('${g.id}')">
+      <button class="btn btn-primary" onclick="sendChat('${g.id}')">Send</button>
+    </div>
+  </div>`;
+}
+function sendChat(groupId){
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if(!text) return;
+  Store.sendMessage(groupId, text);
+  input.value='';
+  render();
+  setTimeout(()=>{ const sc=document.getElementById('chat-scroll'); if(sc) sc.scrollTop=sc.scrollHeight; },0);
+}
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function TabMeetup(g){
+  const options = g.meetup.options;
+  return `
+  <div class="stack">
+    <div class="card">
+      <h3>Choose a meetup category</h3>
+      <div class="stack" style="margin-top:10px;">
+        ${CATEGORIES.map(c=>`
+          <div class="meetup-cat" onclick="addMeetupOption('${g.id}','${c}')">
+            <div>${categoryIcon(c)}</div>
+            <div><b class="small">${c}</b><div class="small muted">${c==='Custom Location'?'Pin any point':'Tap to add as an option'}</div></div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="row between"><h3>Vote</h3>${g.meetup.locked?'<span class="chip chip-separated">Locked</span>':'<span class="chip chip-safe">Open</span>'}</div>
+      ${options.length===0? `<p class="muted small" style="margin-top:10px;">No options yet — add one above.</p>` : `
+      <div class="stack" style="margin-top:10px;">
+        ${options.map(o=>{
+          const voteCount = Object.values(g.meetup.votes).filter(v=>v===o.id).length;
+          const total = Object.keys(g.meetup.votes).length || 1;
+          const pct = Math.round((voteCount/total)*100);
+          const myVote = g.meetup.votes[Store.user.uid]===o.id;
+          const isSelected = g.meetup.selectedId===o.id;
+          return `<div class="meetup-cat ${isSelected?'selected':''}" style="cursor:${g.meetup.locked?'default':'pointer'};" onclick="${g.meetup.locked?'':`voteMeetup('${g.id}','${o.id}')`}">
+            <div>${categoryIcon(o.category)}</div>
+            <div style="flex:1;">
+              <div class="row between"><b class="small">${o.name}</b><span class="small muted">${o.distance}m · ETA ${o.eta}m</span></div>
+              <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
+              <div class="small muted">${voteCount} vote${voteCount!==1?'s':''} ${myVote?'· your vote':''}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      ${!g.meetup.locked ? `<button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="lockMeetup('${g.id}')">Lock Meetup Point</button>` :
+        `<button class="btn btn-secondary btn-block" style="margin-top:14px;" onclick="nav('#/groups/${g.id}/route')">View Route</button>`}
+      `}
+    </div>
+  </div>`;
+}
+function categoryIcon(c){
+  return {'Main Gate':'🚪','Medical Camp':'⛑️','Food Court':'🍽️','Information Center':'ℹ️','Police Help Desk':'👮','Custom Location':'📍'}[c] || '📍';
+}
+function addMeetupOption(groupId, category){
+  const g = Store.groups[groupId];
+  const exists = g.meetup.options.find(o=>o.category===category);
+  if(exists){ toast(category+' already added'); return; }
+  const angle = Math.random()*360;
+  const dist = Math.round(50+Math.random()*220);
+  const center = g.center || DEFAULT_CENTER;
+  const pos = offsetLatLng(center.lat, center.lng, dist, angle);
+  const me = g.members[Store.user.uid];
+  const userDist = me && me.lat != null ? Math.round(haversineMeters(me.lat, me.lng, pos.lat, pos.lng)) : dist;
+  g.meetup.options.push({
+    id:uid(), category, name: category,
+    lat: pos.lat, lng: pos.lng, angle,
+    distance: userDist, eta: Math.max(1, Math.round(userDist/75))
+  });
+  render();
+}
+function voteMeetup(groupId, optionId){
+  const g = Store.groups[groupId];
+  g.meetup.votes[Store.user.uid] = optionId;
+  // demo members auto-vote for realism
+  Object.values(g.members).forEach(m=>{ if(m.demo && Math.random()<0.6) g.meetup.votes[m.uid]=optionId; });
+  render();
+}
+function lockMeetup(groupId){
+  const g = Store.groups[groupId];
+  const tally = {};
+  Object.values(g.meetup.votes).forEach(v=>tally[v]=(tally[v]||0)+1);
+  const winner = Object.entries(tally).sort((a,b)=>b[1]-a[1])[0];
+  if(!winner){ toast('Cast a vote first'); return; }
+  g.meetup.selectedId = winner[0];
+  g.meetup.locked = true;
+  Store.pushNotification(groupId, 'Meetup point locked: '+g.meetup.options.find(o=>o.id===winner[0]).name);
+  render();
+}
+
+function renderRouteMemberList(g){
+  const members = Object.values(g.members);
+  return members.map(m=>`
+    <div class="card row between">
+      <div class="row" style="gap:10px;"><div class="avatar">${initials(m.name)}</div><b class="small">${m.name}</b></div>
+      <div class="row" style="gap:10px;">${statusChip(m.status,m.online)}<span class="small muted">${m.arrived?'✅ Arrived':(m.online?'ETA ~'+Math.max(1,Math.round(m.distance/75))+'m':'Last seen '+timeAgo(m.lastUpdate))}</span></div>
+    </div>`).join('');
+}
+
+function TabRoute(g){
+  const opt = g.meetup.options.find(o=>o.id===g.meetup.selectedId);
+  if(!opt) return `<div class="card center"><h3>No meetup selected yet</h3><p class="muted small">Vote and lock a meetup point first.</p>
+    <button class="btn btn-primary" onclick="nav('#/groups/${g.id}/meetup')">Go to Meetup</button></div>`;
+  const me = g.members[Store.user.uid];
+  const origin = me && me.lat != null ? `${me.lat},${me.lng}` : '';
+  const dest = opt.lat != null ? `${opt.lat},${opt.lng}` : encodeURIComponent(opt.name);
+  const navUrl = `https://www.google.com/maps/dir/?api=1${origin ? `&origin=${origin}` : ''}&destination=${dest}&travelmode=walking`;
+  return `
+  <div class="card">
+    <div class="row between">
+      <h3>Route to ${escapeHtml(opt.name)}</h3>
+      <span class="demo-badge gps-badge-live">OSRM + OSM</span>
+    </div>
+    <p class="muted small" id="route-summary">${opt.distance}m · Estimated ${opt.eta} min walk</p>
+    <div id="sc-route-map" class="map-canvas map-canvas-route"></div>
+    <a class="btn btn-primary btn-block" href="${navUrl}" target="_blank" rel="noopener">Start External Turn-by-Turn Navigation</a>
+  </div>
+  <div class="stack" id="route-member-list" style="margin-top:14px;">
+    ${renderRouteMemberList(g)}
+  </div>`;
+}
+
+function TabNotifications(g){
+  const list = Store.notifications.filter(n=>n.groupId===g.id);
+  return `<div class="stack">
+    ${list.length===0? `<div class="card center muted small">No alerts yet</div>` : list.map(n=>`
+      <div class="card row" style="gap:12px;"><div>🔔</div><div><div class="small">${escapeHtml(n.text)}</div><div class="small muted">${timeAgo(n.time)}</div></div></div>
+    `).join('')}
+  </div>`;
+}
+
+function TabGroupSettings(g){
+  const isOwner = g.ownerId===Store.user.uid;
+  return `
+  <div class="stack">
+    <div class="card">
+      <div class="field"><label>Group name</label><input class="input" id="gs-name" value="${g.name}" ${isOwner?'':'disabled'}></div>
+      <div class="field"><label>Safety radius (meters)</label><input class="input" id="gs-radius" type="number" value="${g.radius}" ${isOwner?'':'disabled'}></div>
+      ${isOwner? `<button class="btn btn-primary btn-block" onclick="saveGroupSettings('${g.id}')">Save Changes</button>` : `<p class="small muted">Only the circle owner can edit these settings.</p>`}
+    </div>
+    <div class="card">
+      <button class="btn btn-danger btn-block" onclick="leaveGroup('${g.id}')">${isOwner?'Delete Circle':'Leave Circle'}</button>
+    </div>
+  </div>`;
+}
+function saveGroupSettings(groupId){
+  const g = Store.groups[groupId];
+  g.name = document.getElementById('gs-name').value.trim()||g.name;
+  g.radius = parseInt(document.getElementById('gs-radius').value)||g.radius;
+  toast('Circle settings updated');
+  render();
+}
+function leaveGroup(groupId){
+  const g = Store.groups[groupId];
+  if(g.ownerId===Store.user.uid){ delete Store.groups[groupId]; toast('Circle deleted'); }
+  else { delete g.members[Store.user.uid]; toast('You left the circle'); }
+  if(Store.currentGroupId===groupId) Store.currentGroupId=null;
+  nav('#/home');
+}
+
+/* ---------------------------------------------------------------------
+   SOS
+--------------------------------------------------------------------- */
+function ScreenSOS(){
+  const g = Store.currentGroupId ? Store.groups[Store.currentGroupId] : null;
+  const sos = g ? Store.sos[g.id] : null;
+  if(sos && sos.state!=='RESOLVED'){
+    return `
+    <div class="sos-active-shell">
+      <div style="font-size:44px;" class="pulse">🚨</div>
+      <h1>SOS ACTIVE</h1>
+      <p style="opacity:.9;">${Store.user.name}</p>
+      <div class="card" style="background:rgba(255,255,255,0.14);box-shadow:none;color:#fff;width:100%;max-width:420px;">
+        <div class="row between"><span>Location</span><span>${sos.lat}, ${sos.lng}</span></div>
+        <div class="row between"><span>Time</span><span>${new Date(sos.time).toLocaleTimeString()}</span></div>
+        <div class="row between"><span>Status</span><b>${sos.state}</b></div>
+      </div>
+      <p style="opacity:.9;">Your group has been notified.</p>
+      <div class="stack" style="width:100%;max-width:420px;">
+        <a class="btn btn-block" style="background:#fff;color:var(--red);font-weight:800;" href="tel:112">📞 CALL 112</a>
+        <button class="btn btn-block" style="background:rgba(255,255,255,0.18);color:#fff;" onclick="${g?`nav('#/groups/${g.id}/map')`:''}">Open Map</button>
+        ${sos.state==='ACTIVE' ? `<button class="btn btn-block" style="background:rgba(255,255,255,0.18);color:#fff;" onclick="Store.acknowledgeSOS('${g.id}');render();">Acknowledge</button>` : ''}
+        <button class="btn btn-block" style="background:#fff;color:var(--navy);font-weight:800;" onclick="Store.resolveSOS('${g.id}');render();">Mark Resolved</button>
+      </div>
+    </div>`;
+  }
+  return `
+  <div class="sos-shell">
+    <button class="btn btn-secondary" style="position:absolute;top:20px;left:20px;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.3);" onclick="history.length>1?history.back():nav('#/home')">← Back</button>
+    <h1>Emergency SOS</h1>
+    <p style="opacity:.85;max-width:340px;">Press and hold the button for 3 seconds to alert your entire circle and get quick access to emergency calling.</p>
+    <button class="sos-hold-btn" id="sos-btn" onmousedown="startHold()" onmouseup="cancelHold()" onmouseleave="cancelHold()" ontouchstart="startHold()" ontouchend="cancelHold()">
+      <div class="sos-hold-progress" id="sos-progress"></div>
+      <span style="position:relative;z-index:2;">HOLD FOR SOS</span>
+    </button>
+    ${!g? `<p class="small" style="opacity:.7;">You're not in a circle yet — join one so others can see your SOS.</p>`:''}
+  </div>`;
+}
+let holdTimer=null, holdStart=0;
+function startHold(){
+  if(!Store.currentGroupId){ toast('Join a circle first so your group can see the SOS'); return; }
+  holdStart = Date.now();
+  const bar = document.getElementById('sos-progress');
+  holdTimer = setInterval(()=>{
+    const pct = Math.min(100, ((Date.now()-holdStart)/2600)*100);
+    if(bar) bar.style.height = pct+'%';
+    if(pct>=100){ clearInterval(holdTimer); triggerSOS(); }
+  },40);
+}
+function cancelHold(){ clearInterval(holdTimer); const bar=document.getElementById('sos-progress'); if(bar) bar.style.height='0%'; }
+function triggerSOS(){
+  Store.activateSOS(Store.currentGroupId);
+  render();
+}
+
+/* ---------------------------------------------------------------------
+   PROFILE / PRIVACY / SETTINGS / ADS / HELP
+--------------------------------------------------------------------- */
+function ScreenProfile(){
+  const u = Store.user;
+  return `
+  <div class="stack" style="max-width:520px;">
+    <div class="card center">
+      <div class="avatar" style="width:70px;height:70px;font-size:24px;margin:0 auto 10px;">${initials(u.name)}</div>
+      <h3>${u.name}</h3><p class="muted small">${u.email}</p>
+    </div>
+    <div class="card">
+      <div class="field"><label>Name</label><input class="input" id="pf-name" value="${u.name}"></div>
+      <div class="field"><label>Phone (optional)</label><input class="input" id="pf-phone" value="${u.phone||''}" placeholder="+91 90000 00000"></div>
+      <div class="field"><label>Emergency contact (optional)</label><input class="input" id="pf-ec" value="${u.emergencyContact||''}" placeholder="Name & number"></div>
+      <button class="btn btn-primary btn-block" onclick="saveProfile()">Save Profile</button>
+    </div>
+    <div class="card">
+      <button class="btn btn-secondary btn-block" onclick="nav('#/privacy')">Privacy Settings</button>
+    </div>
+    <div class="card">
+      <button class="btn btn-danger btn-block" onclick="deleteAccount()">Delete Account</button>
+    </div>
+  </div>`;
+}
+function saveProfile(){
+  Store.user.name = document.getElementById('pf-name').value.trim()||Store.user.name;
+  Store.user.phone = document.getElementById('pf-phone').value.trim();
+  Store.user.emergencyContact = document.getElementById('pf-ec').value.trim();
+  toast('Profile updated');
+  render();
+}
+function deleteAccount(){
+  if(!confirm('Delete your account? This cannot be undone.')) return;
+  Store.user=null; Store.currentGroupId=null; nav('#/welcome');
+}
+
+function ScreenPrivacy(){
+  const p = Store.user.privacy;
+  return `
+  <div class="stack" style="max-width:520px;">
+    <div class="card">
+      <h3>Location sharing</h3>
+      <div class="row between" style="margin-top:12px;"><span class="small">Share live location with my circles</span>
+        <div class="toggle ${p.shareLocation?'on':''}" onclick="p.shareLocation=!p.shareLocation; render();"><div class="knob"></div></div></div>
+      <p class="small muted" style="margin-top:10px;">Location is only visible to members of circles you've joined. You can turn this off any time.</p>
+    </div>
+    <div class="card">
+      <h3>Data</h3>
+      <p class="small muted">Location history, chat messages and SOS records are stored securely and can be deleted with your account.</p>
+      <button class="btn btn-secondary btn-block" style="margin-top:10px;" onclick="toast('Data export would be emailed to you')">Request my data</button>
+    </div>
+  </div>`;
+}
+
+function ScreenSettings(){
+  return `
+  <div class="stack" style="max-width:520px;">
+    <div class="card">
+      <div class="row between"><span>Dark mode</span>
+        <div class="toggle ${Store.theme==='dark'?'on':''}" onclick="toggleTheme()"><div class="knob"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="row between"><span>Push notifications</span>
+        <div class="toggle ${Store.user.notifPrefs.push?'on':''}" onclick="Store.user.notifPrefs.push=!Store.user.notifPrefs.push; render();"><div class="knob"></div></div></div>
+      <div class="row between" style="margin-top:12px;"><span>Email notifications</span>
+        <div class="toggle ${Store.user.notifPrefs.email?'on':''}" onclick="Store.user.notifPrefs.email=!Store.user.notifPrefs.email; render();"><div class="knob"></div></div></div>
+    </div>
+    <div class="card"><button class="btn btn-secondary btn-block" onclick="nav('#/ads')">Ad Preferences</button></div>
+    <div class="card"><button class="btn btn-secondary btn-block" onclick="nav('#/help')">Help & Support</button></div>
+    <div class="card"><button class="btn btn-danger btn-block" onclick="Store.user=null;Store.currentGroupId=null;nav('#/welcome');">Log Out</button></div>
+  </div>`;
+}
+function toggleTheme(){ Store.theme = Store.theme==='dark'?'light':'dark'; render(); }
+
+function ScreenAds(){
+  const a = Store.adPrefs;
+  return `
+  <div class="stack" style="max-width:520px;">
+    <div class="card">
+      <div class="row between"><span class="small">Personalized ads</span>
+        <div class="toggle ${a.personalized?'on':''}" onclick="a.personalized=!a.personalized; render();"><div class="knob"></div></div></div>
+      <div class="row between" style="margin-top:12px;"><span class="small">Local recommendations</span>
+        <div class="toggle ${a.local?'on':''}" onclick="a.local=!a.local; render();"><div class="knob"></div></div></div>
+      <div class="row between" style="margin-top:12px;"><span class="small">Premium ad-free</span>
+        <div class="toggle ${a.premium?'on':''}" onclick="a.premium=!a.premium; render();"><div class="knob"></div></div></div>
+    </div>
+    ${!a.premium ? `<div class="ad-card">Sponsored · Local stall recommendations near your event<br><span class="small">Ads never cover SOS, alerts, member markers or navigation.</span></div>` : `<div class="card center small muted">You're ad-free 🎉</div>`}
+  </div>`;
+}
+
+function ScreenHelp(){
+  const faqs = [
+    ["How does the safety radar work?","Each member's distance from the event center is compared to your circle's radius using GPS. Green means inside the radius, amber means approaching the edge, red means separated."],
+    ["What happens when I press SOS?","Your latest location is saved, your whole circle is alerted instantly, and you get one-tap access to call 112."],
+    ["Why does a member show as offline?","They've lost network connection or closed the app. You'll see their last known location and how long ago it updated."],
+    ["Is my location shared outside my circle?","No — only members of a circle you've joined can see your location, and only while you choose to share it."]
+  ];
+  return `
+  <div class="stack" style="max-width:600px;">
+    ${faqs.map(([q,a])=>`<div class="card"><b class="small">${q}</b><p class="small muted" style="margin-top:6px;">${a}</p></div>`).join('')}
+    <div class="card center"><p class="small muted">Still need help?</p><button class="btn btn-primary" onclick="toast('Support chat would open here')">Contact Support</button></div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------------
+   INIT
+--------------------------------------------------------------------- */
+function afterRender(hash){
+  // auto-advance for join code boxes
+  const boxes = document.querySelectorAll('#join-boxes .code-box');
+  if(boxes.length){
+    boxes.forEach((b,i)=>{
+      b.addEventListener('input', ()=>{
+        b.value = b.value.replace(/\D/g,'').slice(0,1);
+        if(b.value && boxes[i+1]) boxes[i+1].focus();
+      });
+      b.addEventListener('keydown', (e)=>{
+        if(e.key==='Backspace' && !b.value && boxes[i-1]) boxes[i-1].focus();
+      });
+      b.addEventListener('paste',(e)=>{
+        e.preventDefault();
+        const text=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'').slice(0,6);
+        [...text].forEach((ch,idx)=>{ if(boxes[idx]) boxes[idx].value=ch; });
+        const next = boxes[Math.min(text.length,5)]; if(next) next.focus();
+      });
+    });
+    boxes[0].focus();
+  }
+  if(hash.startsWith('#/groups/') && hash.includes('/chat')){
+    const sc=document.getElementById('chat-scroll'); if(sc) sc.scrollTop=sc.scrollHeight;
+  }
+  if(hash.startsWith('#/groups/')){
+    const {groupId, tab} = parseGroupRoute(hash);
+    const g = Store.groups[groupId];
+    if(g){
+      if(tab==='map') MapView.mountMap(g);
+      else if(tab==='route') MapView.mountRoute(g);
+    }
+  }
+}
+
+render();
+</script>
+</body>
+</html>
